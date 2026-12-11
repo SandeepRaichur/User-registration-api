@@ -1,0 +1,111 @@
+{
+  "info": {
+    "name": "User Registration API",
+    "description": "Collection for ASSESSMENT BE-001: User Registration API Prototype",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8000"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health Check",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/health",
+          "host": ["{{baseUrl}}"],
+          "path": ["health"]
+        }
+      }
+    },
+    {
+      "name": "Register User - Success (201)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"full_name\": \"Alice Johnson\",\n  \"email\": \"alice@example.com\",\n  \"password\": \"S3cure!Pass\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/register",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "register"]
+        }
+      }
+    },
+    {
+      "name": "Register User - Invalid Input (422)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"full_name\": \"A\",\n  \"email\": \"not-an-email\",\n  \"password\": \"weak\",\n  \"role\": \"admin\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/register",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "register"]
+        }
+      }
+    },
+    {
+      "name": "Register User - Duplicate Case-Insensitive (409)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"full_name\": \"Alice J\",\n  \"email\": \"ALICE@example.com\",\n  \"password\": \"An0ther!Pass\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/register",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "register"]
+        }
+      }
+    },
+    {
+      "name": "Register User - Repeat Request (201 then 409)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"full_name\": \"Bob Smith\",\n  \"email\": \"bob@example.com\",\n  \"password\": \"B0b!Secure9\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/register",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "register"]
+        }
+      }
+    }
+  ]
+}
