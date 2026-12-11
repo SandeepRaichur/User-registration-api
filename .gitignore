@@ -1,0 +1,32 @@
+# ==============================================================================
+# .gitignore - Specifies intentionally untracked files for Git to ignore.
+# Prevents secrets (.env), local databases (*.db), caches, and virtualenvs
+# from ever being committed to version control.
+# ==============================================================================
+
+# Environment variables (contains local/secret config)
+.env
+.env.local
+.env.*.local
+
+# SQLite database files
+*.db
+*.sqlite
+*.sqlite3
+
+# Python bytecode & cache directories
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# IDE & OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
