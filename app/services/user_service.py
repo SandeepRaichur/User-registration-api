@@ -1,22 +1,31 @@
 """
 app/services/user_service.py
 ----------------------------
-Encapsulates the business logic for user registration:
-1. Checks for an existing user with the same normalized (lowercase) email.
-2. Hashes the plaintext password using Argon2id.
-3. Persists the new User record in SQLite.
-4. Catches SQLAlchemy `IntegrityError` to safely handle concurrent duplicate
-   registration race conditions.
+Encapsulates the business logic for user management:
+- `register_user`: duplicate check, Argon2id hashing, persistence, race guard.
+- `list_users`: paginated listing ordered by creation timestamp.
+- `get_user_by_id`: fetch single user or raise `UserNotFoundError`.
+- `update_user`: partial updates with email uniqueness and Argon2id re-hashing.
+- `delete_user`: remove an existing user or raise `UserNotFoundError`.
 """
 
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.errors import EmailAlreadyExistsError
+from app.errors import EmailAlreadyExistsError, UserNotFoundError
 from app.models import User
-from app.schemas import UserRegisterRequest
+from app.schemas import UserRegisterRequest, UserUpdateRequest
 from app.security import hash_password
+
+
+def _commit_with_email_conflict_guard(db: Session, email: str) -> None:
+    """Commit the current transaction and map UNIQUE constraint races to 409."""
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise EmailAlreadyExistsError(email=email) from exc
 
 
 def register_user(db: Session, payload: UserRegisterRequest) -> User:
@@ -33,29 +42,74 @@ def register_user(db: Session, payload: UserRegisterRequest) -> User:
     Raises:
         EmailAlreadyExistsError: If the email is already registered (pre-check or race condition).
     """
-    # Step 1: Fast pre-check for duplicate email
     existing_user = db.scalar(select(User).where(User.email == payload.email))
     if existing_user is not None:
         raise EmailAlreadyExistsError(email=payload.email)
 
-    # Step 2: Hash the password with Argon2id (never store or log plaintext)
     hashed_password = hash_password(payload.password)
 
-    # Step 3: Create and persist the user record
     new_user = User(
         full_name=payload.full_name,
         email=payload.email,
         password_hash=hashed_password,
     )
     db.add(new_user)
-
-    try:
-        db.commit()
-    except IntegrityError as exc:
-        # Step 4: Race-condition guard — if two identical requests pass the
-        # pre-check simultaneously, the DB UNIQUE constraint triggers IntegrityError.
-        db.rollback()
-        raise EmailAlreadyExistsError(email=payload.email) from exc
-
+    _commit_with_email_conflict_guard(db, payload.email)
     db.refresh(new_user)
     return new_user
+
+
+def list_users(db: Session, skip: int = 0, limit: int = 50) -> list[User]:
+    """Return a paginated list of registered users ordered oldest-first."""
+    stmt = select(User).order_by(User.created_at.asc(), User.id.asc()).offset(skip).limit(limit)
+    return list(db.scalars(stmt).all())
+
+
+def get_user_by_id(db: Session, user_id: str) -> User:
+    """Fetch a single user by UUID or raise `UserNotFoundError`."""
+    user = db.get(User, user_id)
+    if user is None:
+        raise UserNotFoundError(user_id=user_id)
+    return user
+
+
+def update_user(db: Session, user_id: str, payload: UserUpdateRequest) -> User:
+    """
+    Partially update an existing user's full_name, email, and/or password.
+
+    Raises:
+        UserNotFoundError: If no user exists with `user_id`.
+        EmailAlreadyExistsError: If the updated email belongs to another user.
+    """
+    user = get_user_by_id(db, user_id)
+
+    if payload.email is not None and payload.email != user.email:
+        conflict = db.scalar(
+            select(User).where(User.email == payload.email, User.id != user_id)
+        )
+        if conflict is not None:
+            raise EmailAlreadyExistsError(email=payload.email)
+        user.email = payload.email
+
+    if payload.full_name is not None:
+        user.full_name = payload.full_name
+
+    if payload.password is not None:
+        user.password_hash = hash_password(payload.password)
+
+    _commit_with_email_conflict_guard(db, user.email)
+    db.refresh(user)
+    return user
+
+
+def delete_user(db: Session, user_id: str) -> str:
+    """
+    Delete a user by UUID.
+
+    Raises:
+        UserNotFoundError: If no user exists with `user_id`.
+    """
+    user = get_user_by_id(db, user_id)
+    db.delete(user)
+    db.commit()
+    return user_id

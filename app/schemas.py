@@ -8,13 +8,44 @@ password complexity, and rejecting unknown fields) are enforced here.
 
 from datetime import datetime
 from typing import Annotated
-from pydantic import BaseModel, BeforeValidator, ConfigDict, EmailStr, Field, field_validator
+from pydantic import (
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    EmailStr,
+    Field,
+    field_validator,
+    model_validator,
+)
 
 
 def _strip_if_str(value: object) -> object:
     """Trim leading and trailing whitespace when the incoming value is a string."""
     if isinstance(value, str):
         return value.strip()
+    return value
+
+
+def _normalize_email(value: EmailStr) -> str:
+    """Normalize an email address to lowercase and enforce RFC 5321 max length."""
+    normalized = str(value).strip().lower()
+    if len(normalized) > 254:
+        raise ValueError("Email must not exceed 254 characters.")
+    return normalized
+
+
+def _validate_password_strength(value: str) -> str:
+    """Enforce password complexity and no-edge-whitespace rules."""
+    if value != value.strip():
+        raise ValueError("Password must not have leading or trailing whitespace.")
+    if not any(ch.isupper() for ch in value):
+        raise ValueError("Password must contain at least one uppercase letter.")
+    if not any(ch.islower() for ch in value):
+        raise ValueError("Password must contain at least one lowercase letter.")
+    if not any(ch.isdigit() for ch in value):
+        raise ValueError("Password must contain at least one digit.")
+    if not any(not ch.isalnum() and not ch.isspace() for ch in value):
+        raise ValueError("Password must contain at least one special character.")
     return value
 
 
@@ -59,51 +90,100 @@ class UserRegisterRequest(BaseModel):
     @field_validator("email", mode="after")
     @classmethod
     def normalize_and_check_email_length(cls, value: EmailStr) -> str:
-        """
-        Normalize the entire email address to lowercase for case-insensitive
-        uniqueness, and enforce the RFC 5321 maximum length of 254 characters.
-        """
-        normalized = str(value).strip().lower()
-        if len(normalized) > 254:
-            raise ValueError("Email must not exceed 254 characters.")
-        return normalized
+        """Normalize the entire email address to lowercase and check max length."""
+        return _normalize_email(value)
 
     @field_validator("password", mode="after")
     @classmethod
     def validate_password_strength(cls, value: str) -> str:
-        """
-        Enforce password policy:
-        - No leading or trailing whitespace
-        - At least one uppercase letter
-        - At least one lowercase letter
-        - At least one digit
-        - At least one special character (non-alphanumeric, non-whitespace)
-        """
-        if value != value.strip():
-            raise ValueError("Password must not have leading or trailing whitespace.")
-        if not any(ch.isupper() for ch in value):
-            raise ValueError("Password must contain at least one uppercase letter.")
-        if not any(ch.islower() for ch in value):
-            raise ValueError("Password must contain at least one lowercase letter.")
-        if not any(ch.isdigit() for ch in value):
-            raise ValueError("Password must contain at least one digit.")
-        if not any(not ch.isalnum() and not ch.isspace() for ch in value):
-            raise ValueError("Password must contain at least one special character.")
-        return value
+        """Enforce password policy on registration."""
+        return _validate_password_strength(value)
+
+
+class UserUpdateRequest(BaseModel):
+    """
+    Request payload schema for PATCH /api/v1/users/{user_id}.
+    All fields are optional, at least one non-null field must be supplied,
+    and unknown extra fields are forbidden.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    full_name: TrimmedStr | None = Field(
+        default=None,
+        min_length=2,
+        max_length=100,
+        description="Updated full name (trimmed, 2-100 characters).",
+        examples=["Alice M. Johnson"],
+    )
+
+    email: Annotated[EmailStr, BeforeValidator(_strip_if_str)] | None = Field(
+        default=None,
+        max_length=254,
+        description="Updated email address (trimmed, normalized to lowercase, max 254 characters).",
+        examples=["alice.new@example.com"],
+    )
+
+    password: str | None = Field(
+        default=None,
+        min_length=8,
+        max_length=64,
+        description=(
+            "Updated password (8-64 characters; must include uppercase, lowercase, digit, "
+            "and special character; no leading/trailing whitespace)."
+        ),
+        examples=["N3wS3cure!Pass"],
+    )
+
+    @field_validator("email", mode="after")
+    @classmethod
+    def normalize_and_check_email_length(cls, value: EmailStr | None) -> str | None:
+        """Normalize the email address when provided."""
+        if value is None:
+            return None
+        return _normalize_email(value)
+
+    @field_validator("password", mode="after")
+    @classmethod
+    def validate_password_strength(cls, value: str | None) -> str | None:
+        """Enforce password policy when a new password is provided."""
+        if value is None:
+            return None
+        return _validate_password_strength(value)
+
+    @model_validator(mode="after")
+    def require_at_least_one_field(self) -> "UserUpdateRequest":
+        """Reject empty payloads or explicit null values for provided fields."""
+        if not self.model_fields_set:
+            raise ValueError("At least one field (full_name, email, or password) must be provided.")
+        for field_name in self.model_fields_set:
+            if getattr(self, field_name) is None:
+                raise ValueError(f"{field_name} must not be null.")
+        return self
 
 
 class UserRegisterResponse(BaseModel):
     """
-    Response payload schema for successful registration (201 Created).
+    Response payload schema for user resources (201 Created / 200 OK).
     Explicitly excludes `password` and `password_hash` so credentials are never leaked.
     """
 
     model_config = ConfigDict(from_attributes=True)
 
-    id: str = Field(..., description="Unique identifier (UUIDv4) of the created user.")
+    id: str = Field(..., description="Unique identifier (UUIDv4) of the user.")
     full_name: str = Field(..., description="Trimmed full name of the user.")
     email: str = Field(..., description="Lowercase-normalized email address.")
     created_at: datetime = Field(..., description="ISO-8601 UTC creation timestamp.")
+
+
+UserResponse = UserRegisterResponse
+
+
+class DeleteUserResponse(BaseModel):
+    """Response schema for DELETE /api/v1/users/{user_id}."""
+
+    id: str = Field(..., description="UUIDv4 of the deleted user.")
+    message: str = Field(default="User deleted successfully.", description="Confirmation message.")
 
 
 class HealthResponse(BaseModel):
@@ -124,7 +204,10 @@ class ErrorBody(BaseModel):
 
     code: str = Field(
         ...,
-        description="Machine-readable error code: VALIDATION_ERROR | EMAIL_ALREADY_EXISTS | INTERNAL_ERROR",
+        description=(
+            "Machine-readable error code: "
+            "VALIDATION_ERROR | USER_NOT_FOUND | EMAIL_ALREADY_EXISTS | INTERNAL_ERROR"
+        ),
     )
     message: str = Field(..., description="Human-readable summary of the error.")
     details: list[ErrorDetail] = Field(

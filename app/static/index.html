@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>User Registration & Management</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --danger: #dc2626;
+      --danger-hover: #b91c1c;
+      --success-bg: #ecfdf5;
+      --success-text: #065f46;
+      --error-bg: #fef2f2;
+      --error-text: #991b1b;
+      --code-bg: #0f172a;
+      --code-text: #e2e8f0;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+    }
+
+    .header-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 0.875rem;
+      color: var(--muted);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1px solid var(--border);
+      color: var(--text);
+      background: #fff;
+    }
+
+    .pill:hover { background: #f9fafb; }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #9ca3af;
+    }
+
+    .dot.ok { background: #10b981; }
+    .dot.fail { background: var(--danger); }
+
+    main {
+      max-width: 1120px;
+      margin: 24px auto;
+      padding: 0 24px 40px;
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    .card h2 {
+      margin: 0 0 4px;
+      font-size: 1.0625rem;
+    }
+
+    .subtitle {
+      margin: 0 0 16px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .field { margin-bottom: 14px; }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+
+    input[type="text"],
+    input[type="email"],
+    input[type="password"] {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.925rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input:focus { border-color: var(--primary); }
+
+    .hint {
+      margin-top: 4px;
+      font-size: 0.775rem;
+      color: var(--muted);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 9px 14px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      width: 100%;
+    }
+
+    .btn-primary:hover { background: var(--primary-hover); }
+
+    .btn-secondary {
+      background: #fff;
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .btn-secondary:hover { background: #f9fafb; }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 0.8rem;
+      border-radius: 6px;
+    }
+
+    .btn-danger {
+      background: #fff;
+      color: var(--danger);
+      border-color: #fecaca;
+    }
+
+    .btn-danger:hover {
+      background: var(--danger);
+      color: #fff;
+      border-color: var(--danger);
+    }
+
+    .alert {
+      margin-top: 14px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      display: none;
+    }
+
+    .alert.show { display: block; }
+    .alert.success { background: var(--success-bg); color: var(--success-text); }
+    .alert.error { background: var(--error-bg); color: var(--error-text); }
+
+    .alert ul {
+      margin: 6px 0 0 18px;
+      padding: 0;
+    }
+
+    .right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .count-badge {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 2px 8px;
+      font-size: 0.75rem;
+      border-radius: 999px;
+      background: #eff6ff;
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .table-wrap { overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    th {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 28px 12px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .response-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .status-tag {
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 6px;
+      background: #e5e7eb;
+      color: var(--text);
+    }
+
+    .status-tag.ok { background: var(--success-bg); color: var(--success-text); }
+    .status-tag.err { background: var(--error-bg); color: var(--error-text); }
+
+    pre {
+      margin: 0;
+      background: var(--code-bg);
+      color: var(--code-text);
+      padding: 14px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      overflow-x: auto;
+      max-height: 240px;
+    }
+
+    /* Edit modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 420px;
+      background: var(--card);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 20px 40px rgba(15, 23, 42, 0.2);
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+      margin-top: 16px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <h1>User Registration &amp; Management</h1>
+        <p>FastAPI &bull; Pydantic v2 &bull; SQLAlchemy &bull; Argon2id</p>
+      </div>
+      <div class="nav-links">
+        <span class="pill" id="healthPill">
+          <span class="dot" id="healthDot"></span>
+          <span id="healthText">Checking API...</span>
+        </span>
+        <a class="pill" href="/docs" target="_blank" rel="noopener">Swagger Docs (/docs)</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>Register New User</h2>
+      <p class="subtitle">POST <code>/api/v1/register</code></p>
+
+      <form id="registerForm">
+        <div class="field">
+          <label for="regName">Full Name</label>
+          <input id="regName" type="text" placeholder="Alice Johnson" required minlength="2" maxlength="100" />
+        </div>
+
+        <div class="field">
+          <label for="regEmail">Email</label>
+          <input id="regEmail" type="email" placeholder="alice@example.com" required maxlength="254" />
+        </div>
+
+        <div class="field">
+          <label for="regPassword">Password</label>
+          <input id="regPassword" type="password" placeholder="S3cure!Pass" required minlength="8" maxlength="64" />
+          <div class="hint">8-64 chars: uppercase, lowercase, digit &amp; special character (no edge spaces).</div>
+        </div>
+
+        <button class="btn btn-primary" type="submit">Register User</button>
+      </form>
+
+      <div id="regAlert" class="alert" role="status"></div>
+    </section>
+
+    <div class="right-col">
+      <section class="card">
+        <div class="toolbar">
+          <div>
+            <h2 style="display:inline;">Registered Users</h2>
+            <span class="count-badge" id="userCount">0</span>
+          </div>
+          <button class="btn btn-secondary btn-sm" id="refreshBtn" type="button">Refresh</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Full Name</th>
+                <th>Email</th>
+                <th>Created (UTC)</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="usersBody">
+              <tr>
+                <td colspan="4" class="empty-state">Loading users...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="response-header">
+          <div>
+            <h2 style="margin:0;">Latest API Response</h2>
+            <span class="mono" id="lastEndpoint">No request sent yet</span>
+          </div>
+          <span class="status-tag" id="lastStatus">-</span>
+        </div>
+        <pre id="lastPayload">{}</pre>
+      </section>
+    </div>
+  </main>
+
+  <div class="modal-backdrop" id="editModal" aria-hidden="true">
+    <div class="modal">
+      <h2 style="margin-top:0;">Edit User</h2>
+      <p class="subtitle">PATCH <code>/api/v1/users/{id}</code> (leave password blank to keep current)</p>
+
+      <form id="editForm">
+        <input id="editId" type="hidden" />
+        <div class="field">
+          <label for="editName">Full Name</label>
+          <input id="editName" type="text" required minlength="2" maxlength="100" />
+        </div>
+        <div class="field">
+          <label for="editEmail">Email</label>
+          <input id="editEmail" type="email" required maxlength="254" />
+        </div>
+        <div class="field">
+          <label for="editPassword">New Password (optional)</label>
+          <input id="editPassword" type="password" placeholder="Leave blank to keep unchanged" maxlength="64" />
+        </div>
+
+        <div id="editAlert" class="alert" role="status"></div>
+
+        <div class="modal-actions">
+          <button class="btn btn-secondary" type="button" id="cancelEditBtn">Cancel</button>
+          <button class="btn btn-primary" style="width:auto;" type="submit">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const regForm = document.getElementById("registerForm");
+    const regAlert = document.getElementById("regAlert");
+    const usersBody = document.getElementById("usersBody");
+    const userCount = document.getElementById("userCount");
+    const refreshBtn = document.getElementById("refreshBtn");
+    const lastEndpoint = document.getElementById("lastEndpoint");
+    const lastStatus = document.getElementById("lastStatus");
+    const lastPayload = document.getElementById("lastPayload");
+    const healthDot = document.getElementById("healthDot");
+    const healthText = document.getElementById("healthText");
+
+    const editModal = document.getElementById("editModal");
+    const editForm = document.getElementById("editForm");
+    const editId = document.getElementById("editId");
+    const editName = document.getElementById("editName");
+    const editEmail = document.getElementById("editEmail");
+    const editPassword = document.getElementById("editPassword");
+    const editAlert = document.getElementById("editAlert");
+    const cancelEditBtn = document.getElementById("cancelEditBtn");
+
+    function showResponse(method, path, status, data) {
+      lastEndpoint.textContent = `${method} ${path}`;
+      lastStatus.textContent = `HTTP ${status}`;
+      lastStatus.className = "status-tag " + (status >= 200 && status < 300 ? "ok" : "err");
+      lastPayload.textContent = JSON.stringify(data, null, 2);
+    }
+
+    function showAlert(el, isSuccess, title, details = []) {
+      el.textContent = "";
+      el.className = `alert show ${isSuccess ? "success" : "error"}`;
+      const strong = document.createElement("strong");
+      strong.textContent = title;
+      el.appendChild(strong);
+
+      if (details.length > 0) {
+        const ul = document.createElement("ul");
+        for (const item of details) {
+          const li = document.createElement("li");
+          li.textContent = `${item.field}: ${item.issue}`;
+          ul.appendChild(li);
+        }
+        el.appendChild(ul);
+      }
+    }
+
+    function clearAlert(el) {
+      el.className = "alert";
+      el.textContent = "";
+    }
+
+    async function apiRequest(method, path, body = null) {
+      const options = { method, headers: {} };
+      if (body !== null) {
+        options.headers["Content-Type"] = "application/json";
+        options.body = JSON.stringify(body);
+      }
+      const res = await fetch(path, options);
+      const data = await res.json();
+      showResponse(method, path, res.status, data);
+      return { ok: res.ok, status: res.status, data };
+    }
+
+    async function checkHealth() {
+      try {
+        const res = await fetch("/health");
+        if (res.ok) {
+          healthDot.className = "dot ok";
+          healthText.textContent = "API Online";
+          return;
+        }
+      } catch (_) {}
+      healthDot.className = "dot fail";
+      healthText.textContent = "API Offline";
+    }
+
+    function formatDate(iso) {
+      const d = new Date(iso);
+      return Number.isNaN(d.getTime()) ? iso : d.toISOString().replace("T", " ").slice(0, 19);
+    }
+
+    function renderUsers(users) {
+      usersBody.textContent = "";
+      userCount.textContent = String(users.length);
+
+      if (users.length === 0) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 4;
+        td.className = "empty-state";
+        td.textContent = "No users registered yet. Create one using the form!";
+        tr.appendChild(td);
+        usersBody.appendChild(tr);
+        return;
+      }
+
+      for (const user of users) {
+        const tr = document.createElement("tr");
+
+        const tdName = document.createElement("td");
+        const nameStrong = document.createElement("strong");
+        nameStrong.textContent = user.full_name;
+        const idLine = document.createElement("div");
+        idLine.className = "mono";
+        idLine.textContent = user.id;
+        tdName.appendChild(nameStrong);
+        tdName.appendChild(idLine);
+
+        const tdEmail = document.createElement("td");
+        tdEmail.textContent = user.email;
+
+        const tdDate = document.createElement("td");
+        tdDate.className = "mono";
+        tdDate.textContent = formatDate(user.created_at);
+
+        const tdActions = document.createElement("td");
+        const actionsDiv = document.createElement("div");
+        actionsDiv.className = "actions";
+
+        const editBtn = document.createElement("button");
+        editBtn.type = "button";
+        editBtn.className = "btn btn-secondary btn-sm";
+        editBtn.textContent = "Edit";
+        editBtn.addEventListener("click", () => openEditModal(user));
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "btn btn-danger btn-sm";
+        delBtn.textContent = "Delete";
+        delBtn.addEventListener("click", () => handleDelete(user));
+
+        actionsDiv.appendChild(editBtn);
+        actionsDiv.appendChild(delBtn);
+        tdActions.appendChild(actionsDiv);
+
+        tr.appendChild(tdName);
+        tr.appendChild(tdEmail);
+        tr.appendChild(tdDate);
+        tr.appendChild(tdActions);
+        usersBody.appendChild(tr);
+      }
+    }
+
+    async function loadUsers(logToPanel = false) {
+      const res = await fetch("/api/v1/users?limit=100");
+      const data = await res.json();
+      if (logToPanel) {
+        showResponse("GET", "/api/v1/users?limit=100", res.status, data);
+      }
+      if (res.ok) {
+        renderUsers(data);
+      }
+    }
+
+    regForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearAlert(regAlert);
+
+      const payload = {
+        full_name: document.getElementById("regName").value,
+        email: document.getElementById("regEmail").value,
+        password: document.getElementById("regPassword").value,
+      };
+
+      const { ok, data } = await apiRequest("POST", "/api/v1/register", payload);
+      if (ok) {
+        showAlert(regAlert, true, `Registered ${data.full_name} (${data.email})`);
+        regForm.reset();
+        await loadUsers();
+      } else {
+        const err = data.error || {};
+        showAlert(regAlert, false, err.message || "Registration failed.", err.details || []);
+      }
+    });
+
+    function openEditModal(user) {
+      clearAlert(editAlert);
+      editId.value = user.id;
+      editName.value = user.full_name;
+      editEmail.value = user.email;
+      editPassword.value = "";
+      editModal.classList.add("open");
+      editModal.setAttribute("aria-hidden", "false");
+    }
+
+    function closeEditModal() {
+      editModal.classList.remove("open");
+      editModal.setAttribute("aria-hidden", "true");
+    }
+
+    cancelEditBtn.addEventListener("click", closeEditModal);
+    editModal.addEventListener("click", (e) => {
+      if (e.target === editModal) closeEditModal();
+    });
+
+    editForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearAlert(editAlert);
+
+      const payload = {
+        full_name: editName.value,
+        email: editEmail.value,
+      };
+      if (editPassword.value !== "") {
+        payload.password = editPassword.value;
+      }
+
+      const { ok, data } = await apiRequest("PATCH", `/api/v1/users/${editId.value}`, payload);
+      if (ok) {
+        closeEditModal();
+        await loadUsers();
+      } else {
+        const err = data.error || {};
+        showAlert(editAlert, false, err.message || "Update failed.", err.details || []);
+      }
+    });
+
+    async function handleDelete(user) {
+      if (!confirm(`Delete user "${user.full_name}" (${user.email})?`)) return;
+      const { ok } = await apiRequest("DELETE", `/api/v1/users/${user.id}`);
+      if (ok) {
+        await loadUsers();
+      }
+    }
+
+    refreshBtn.addEventListener("click", () => loadUsers(true));
+
+    checkHealth();
+    loadUsers(true);
+  </script>
+</body>
+</html>
+

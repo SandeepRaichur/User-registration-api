@@ -7,12 +7,15 @@ custom error handlers, mounts the registration router, and exposes GET /health.
 """
 
 from contextlib import asynccontextmanager
+from pathlib import Path
 from fastapi import FastAPI
+from fastapi.responses import FileResponse
 
 from app.config import settings
 from app.database import Base, engine
 from app.errors import register_exception_handlers
 from app.routers.register import router as register_router
+from app.routers.users import router as users_router
 from app.schemas import HealthResponse
 
 
@@ -36,8 +39,17 @@ app = FastAPI(
 # Register standardized 422 / 409 / 500 error handlers
 register_exception_handlers(app)
 
-# Mount API v1 registration routes
+# Mount API v1 routes
 app.include_router(register_router)
+app.include_router(users_router)
+
+FRONTEND_INDEX = Path(__file__).resolve().parent / "static" / "index.html"
+
+
+@app.get("/", include_in_schema=False)
+def serve_frontend() -> FileResponse:
+    """Serve the interactive frontend UI at the root URL."""
+    return FileResponse(FRONTEND_INDEX)
 
 
 @app.get(

@@ -24,11 +24,19 @@ logger = logging.getLogger("user_registration_api")
 
 
 class EmailAlreadyExistsError(Exception):
-    """Raised when a registration attempt uses an email already in the database."""
+    """Raised when a registration or update attempt uses an email already in the database."""
 
     def __init__(self, email: str | None = None) -> None:
         self.email = email
         super().__init__("An account with this email already exists.")
+
+
+class UserNotFoundError(Exception):
+    """Raised when a requested user ID does not exist in the database."""
+
+    def __init__(self, user_id: str | None = None) -> None:
+        self.user_id = user_id
+        super().__init__("User not found.")
 
 
 def _build_error_response(
@@ -83,7 +91,7 @@ def register_exception_handlers(app: FastAPI) -> None:
     async def email_conflict_handler(
         request: Request, exc: EmailAlreadyExistsError
     ) -> JSONResponse:
-        """Handle duplicate email registrations with HTTP 409 Conflict."""
+        """Handle duplicate email registrations or updates with HTTP 409 Conflict."""
         return _build_error_response(
             status_code=status.HTTP_409_CONFLICT,
             code="EMAIL_ALREADY_EXISTS",
@@ -92,6 +100,23 @@ def register_exception_handlers(app: FastAPI) -> None:
                 ErrorDetail(
                     field="email",
                     issue="An account with this email already exists.",
+                )
+            ],
+        )
+
+    @app.exception_handler(UserNotFoundError)
+    async def user_not_found_handler(
+        request: Request, exc: UserNotFoundError
+    ) -> JSONResponse:
+        """Handle missing user lookups/updates/deletes with HTTP 404 Not Found."""
+        return _build_error_response(
+            status_code=status.HTTP_404_NOT_FOUND,
+            code="USER_NOT_FOUND",
+            message="User not found.",
+            details=[
+                ErrorDetail(
+                    field="user_id",
+                    issue="No user exists with the provided ID.",
                 )
             ],
         )

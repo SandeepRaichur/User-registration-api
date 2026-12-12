@@ -15,15 +15,22 @@ from dotenv import load_dotenv
 load_dotenv()
 
 
+def _default_database_url() -> str:
+    """Use writable /tmp SQLite on Vercel when no external DATABASE_URL is configured."""
+    if os.getenv("VERCEL"):
+        return "sqlite:////tmp/users.db"
+    return "sqlite:///./users.db"
+
+
 @dataclass(frozen=True)
 class Settings:
     """Immutable container for application-wide configuration settings."""
 
     # Current runtime environment (e.g., "development", "test", "production")
-    APP_ENV: str = os.getenv("APP_ENV", "development")
+    APP_ENV: str = os.getenv("APP_ENV") or "development"
 
-    # SQLAlchemy database URL; defaults to a local SQLite file for prototype use
-    DATABASE_URL: str = os.getenv("DATABASE_URL", "sqlite:///./users.db")
+    # SQLAlchemy database URL; defaults to local SQLite (or /tmp on Vercel)
+    DATABASE_URL: str = os.getenv("DATABASE_URL") or _default_database_url()
 
     # Optional server-side secret pepper mixed into passwords before hashing.
     # Must be supplied via environment variables in production.
