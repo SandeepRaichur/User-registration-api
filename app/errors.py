@@ -39,6 +39,20 @@ class UserNotFoundError(Exception):
         super().__init__("User not found.")
 
 
+class InvalidCredentialsError(Exception):
+    """Raised when login email or password verification fails."""
+
+    def __init__(self) -> None:
+        super().__init__("Invalid email or password.")
+
+
+class InvalidResetTokenError(Exception):
+    """Raised when a password reset token is invalid, expired, or already used."""
+
+    def __init__(self) -> None:
+        super().__init__("Password reset token is invalid or has expired.")
+
+
 def _build_error_response(
     status_code: int,
     code: str,
@@ -117,6 +131,35 @@ def register_exception_handlers(app: FastAPI) -> None:
                 ErrorDetail(
                     field="user_id",
                     issue="No user exists with the provided ID.",
+                )
+            ],
+        )
+
+    @app.exception_handler(InvalidCredentialsError)
+    async def invalid_credentials_handler(
+        request: Request, exc: InvalidCredentialsError
+    ) -> JSONResponse:
+        """Handle failed authentication with generic HTTP 401 Unauthorized."""
+        return _build_error_response(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            code="INVALID_CREDENTIALS",
+            message="Invalid email or password.",
+            details=[],
+        )
+
+    @app.exception_handler(InvalidResetTokenError)
+    async def invalid_reset_token_handler(
+        request: Request, exc: InvalidResetTokenError
+    ) -> JSONResponse:
+        """Handle invalid, expired, or used reset tokens with HTTP 400 Bad Request."""
+        return _build_error_response(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            code="INVALID_OR_EXPIRED_TOKEN",
+            message="Password reset token is invalid, expired, or already used.",
+            details=[
+                ErrorDetail(
+                    field="token",
+                    issue="Reset token is invalid, expired, or already used.",
                 )
             ],
         )

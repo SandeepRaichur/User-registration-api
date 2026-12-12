@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>User Registration & Management</title>
+  <title>User Registration & Account Management</title>
   <style>
     :root {
       --bg: #f4f6fb;
@@ -14,11 +14,12 @@
       --primary: #2563eb;
       --primary-hover: #1d4ed8;
       --danger: #dc2626;
-      --danger-hover: #b91c1c;
       --success-bg: #ecfdf5;
       --success-text: #065f46;
       --error-bg: #fef2f2;
       --error-text: #991b1b;
+      --info-bg: #eff6ff;
+      --info-text: #1e40af;
       --code-bg: #0f172a;
       --code-text: #e2e8f0;
     }
@@ -40,7 +41,7 @@
     }
 
     .header-inner {
-      max-width: 1120px;
+      max-width: 1160px;
       margin: 0 auto;
       display: flex;
       flex-wrap: wrap;
@@ -95,16 +96,16 @@
     .dot.fail { background: var(--danger); }
 
     main {
-      max-width: 1120px;
+      max-width: 1160px;
       margin: 24px auto;
       padding: 0 24px 40px;
       display: grid;
-      grid-template-columns: 380px 1fr;
+      grid-template-columns: 410px 1fr;
       gap: 24px;
       align-items: start;
     }
 
-    @media (max-width: 900px) {
+    @media (max-width: 940px) {
       main { grid-template-columns: 1fr; }
     }
 
@@ -122,10 +123,41 @@
     }
 
     .subtitle {
-      margin: 0 0 16px;
-      font-size: 0.85rem;
+      margin: 0 0 14px;
+      font-size: 0.84rem;
       color: var(--muted);
     }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: #f1f5f9;
+      padding: 4px;
+      border-radius: 10px;
+      margin-bottom: 18px;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      padding: 8px 6px;
+      border-radius: 7px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .tab-btn.active {
+      background: #fff;
+      color: var(--text);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
 
     .field { margin-bottom: 14px; }
 
@@ -136,6 +168,12 @@
       margin-bottom: 5px;
     }
 
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
     input[type="text"],
     input[type="email"],
     input[type="password"] {
@@ -143,18 +181,55 @@
       padding: 9px 11px;
       border: 1px solid var(--border);
       border-radius: 8px;
-      font-size: 0.925rem;
+      font-size: 0.92rem;
       outline: none;
       transition: border-color 0.15s;
     }
 
+    .input-wrap input { padding-right: 58px; }
+
     input:focus { border-color: var(--primary); }
 
-    .hint {
-      margin-top: 4px;
-      font-size: 0.775rem;
+    .toggle-pw {
+      position: absolute;
+      right: 8px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 4px 6px;
+      border-radius: 5px;
+    }
+
+    .toggle-pw:hover {
+      background: #f3f4f6;
+      color: var(--text);
+    }
+
+    .rules-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px 10px;
+      margin-top: 7px;
+      font-size: 0.76rem;
       color: var(--muted);
     }
+
+    .rule-item.met {
+      color: var(--success-text);
+      font-weight: 600;
+    }
+
+    .match-hint {
+      margin-top: 5px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .match-hint.ok { color: var(--success-text); }
+    .match-hint.err { color: var(--error-text); }
 
     .btn {
       display: inline-flex;
@@ -203,21 +278,51 @@
       border-color: var(--danger);
     }
 
+    .link-btn {
+      background: none;
+      border: none;
+      color: var(--primary);
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 0;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+
+    .link-btn:hover { text-decoration: underline; }
+
+    .divider {
+      border: 0;
+      border-top: 1px solid var(--border);
+      margin: 18px 0;
+    }
+
     .alert {
       margin-top: 14px;
       padding: 10px 12px;
       border-radius: 8px;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       display: none;
     }
 
     .alert.show { display: block; }
     .alert.success { background: var(--success-bg); color: var(--success-text); }
     .alert.error { background: var(--error-bg); color: var(--error-text); }
+    .alert.info { background: var(--info-bg); color: var(--info-text); }
 
     .alert ul {
       margin: 6px 0 0 18px;
       padding: 0;
+    }
+
+    .token-box {
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 8px;
+      background: #fff;
+      border: 1px dashed #93c5fd;
+      font-size: 0.78rem;
+      word-break: break-all;
     }
 
     .right-col {
@@ -316,7 +421,6 @@
       max-height: 240px;
     }
 
-    /* Edit modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -332,7 +436,7 @@
 
     .modal {
       width: 100%;
-      max-width: 420px;
+      max-width: 430px;
       background: var(--card);
       border-radius: 12px;
       padding: 20px;
@@ -351,7 +455,7 @@
   <header>
     <div class="header-inner">
       <div class="brand">
-        <h1>User Registration &amp; Management</h1>
+        <h1>User Registration &amp; Account Portal</h1>
         <p>FastAPI &bull; Pydantic v2 &bull; SQLAlchemy &bull; Argon2id</p>
       </div>
       <div class="nav-links">
@@ -366,30 +470,133 @@
 
   <main>
     <section class="card">
-      <h2>Register New User</h2>
-      <p class="subtitle">POST <code>/api/v1/register</code></p>
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" type="button" data-tab="registerTab">Register</button>
+        <button class="tab-btn" type="button" data-tab="loginTab">Sign In</button>
+        <button class="tab-btn" type="button" data-tab="resetTab">Forgot / Reset</button>
+      </div>
 
-      <form id="registerForm">
-        <div class="field">
-          <label for="regName">Full Name</label>
-          <input id="regName" type="text" placeholder="Alice Johnson" required minlength="2" maxlength="100" />
-        </div>
+      <!-- Register Tab -->
+      <div class="tab-panel active" id="registerTab">
+        <h2>Create Account</h2>
+        <p class="subtitle">POST <code>/api/v1/register</code></p>
 
-        <div class="field">
-          <label for="regEmail">Email</label>
-          <input id="regEmail" type="email" placeholder="alice@example.com" required maxlength="254" />
-        </div>
+        <form id="registerForm">
+          <div class="field">
+            <label for="regName">Full Name</label>
+            <input id="regName" type="text" placeholder="Enter full name" required minlength="2" maxlength="100" />
+          </div>
 
-        <div class="field">
-          <label for="regPassword">Password</label>
-          <input id="regPassword" type="password" placeholder="S3cure!Pass" required minlength="8" maxlength="64" />
-          <div class="hint">8-64 chars: uppercase, lowercase, digit &amp; special character (no edge spaces).</div>
-        </div>
+          <div class="field">
+            <label for="regEmail">Email</label>
+            <input id="regEmail" type="email" placeholder="Enter email address" required maxlength="254" />
+          </div>
 
-        <button class="btn btn-primary" type="submit">Register User</button>
-      </form>
+          <div class="field">
+            <label for="regPassword">Password</label>
+            <div class="input-wrap">
+              <input id="regPassword" type="password" placeholder="Create a password" required minlength="8" maxlength="64" />
+              <button class="toggle-pw" type="button" data-target="regPassword">Show</button>
+            </div>
+            <div class="rules-grid" id="regRules">
+              <span class="rule-item" data-rule="len">8-64 characters</span>
+              <span class="rule-item" data-rule="upper">1 uppercase</span>
+              <span class="rule-item" data-rule="lower">1 lowercase</span>
+              <span class="rule-item" data-rule="digit">1 digit</span>
+              <span class="rule-item" data-rule="special">1 special char</span>
+              <span class="rule-item" data-rule="trim">No edge spaces</span>
+            </div>
+          </div>
 
-      <div id="regAlert" class="alert" role="status"></div>
+          <div class="field">
+            <label for="regConfirmPassword">Confirm Password</label>
+            <div class="input-wrap">
+              <input id="regConfirmPassword" type="password" placeholder="Re-enter password" required minlength="8" maxlength="64" />
+              <button class="toggle-pw" type="button" data-target="regConfirmPassword">Show</button>
+            </div>
+            <div class="match-hint" id="regMatchHint"></div>
+          </div>
+
+          <button class="btn btn-primary" type="submit">Register User</button>
+        </form>
+
+        <div id="regAlert" class="alert" role="status"></div>
+      </div>
+
+      <!-- Sign In Tab -->
+      <div class="tab-panel" id="loginTab">
+        <h2>Sign In</h2>
+        <p class="subtitle">POST <code>/api/v1/login</code></p>
+
+        <form id="loginForm">
+          <div class="field">
+            <label for="loginEmail">Email</label>
+            <input id="loginEmail" type="email" placeholder="Enter your email" required maxlength="254" />
+          </div>
+
+          <div class="field">
+            <label for="loginPassword">Password</label>
+            <div class="input-wrap">
+              <input id="loginPassword" type="password" placeholder="Enter your password" required maxlength="64" />
+              <button class="toggle-pw" type="button" data-target="loginPassword">Show</button>
+            </div>
+          </div>
+
+          <button class="btn btn-primary" type="submit">Sign In</button>
+        </form>
+
+        <button class="link-btn" type="button" id="goForgotBtn">Forgot password?</button>
+        <div id="loginAlert" class="alert" role="status"></div>
+      </div>
+
+      <!-- Forgot / Reset Password Tab -->
+      <div class="tab-panel" id="resetTab">
+        <h2>Forgot Password</h2>
+        <p class="subtitle">Step 1: Request a 15-minute single-use reset token (<code>/api/v1/forgot-password</code>)</p>
+
+        <form id="forgotForm">
+          <div class="field">
+            <label for="forgotEmail">Account Email</label>
+            <input id="forgotEmail" type="email" placeholder="Enter registered email" required maxlength="254" />
+          </div>
+          <button class="btn btn-secondary" style="width:100%;" type="submit">Generate Reset Token</button>
+        </form>
+
+        <div id="forgotAlert" class="alert" role="status"></div>
+
+        <hr class="divider" />
+
+        <h2>Reset Password</h2>
+        <p class="subtitle">Step 2: Apply reset token (<code>/api/v1/reset-password</code>)</p>
+
+        <form id="resetForm">
+          <div class="field">
+            <label for="resetToken">Reset Token</label>
+            <input id="resetToken" type="text" placeholder="Paste reset token" required minlength="10" />
+          </div>
+
+          <div class="field">
+            <label for="resetNewPassword">New Password</label>
+            <div class="input-wrap">
+              <input id="resetNewPassword" type="password" placeholder="Create new password" required minlength="8" maxlength="64" />
+              <button class="toggle-pw" type="button" data-target="resetNewPassword">Show</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="resetConfirmPassword">Confirm New Password</label>
+            <div class="input-wrap">
+              <input id="resetConfirmPassword" type="password" placeholder="Re-enter new password" required minlength="8" maxlength="64" />
+              <button class="toggle-pw" type="button" data-target="resetConfirmPassword">Show</button>
+            </div>
+            <div class="match-hint" id="resetMatchHint"></div>
+          </div>
+
+          <button class="btn btn-primary" type="submit">Update Password</button>
+        </form>
+
+        <div id="resetAlert" class="alert" role="status"></div>
+      </div>
     </section>
 
     <div class="right-col">
@@ -451,7 +658,18 @@
         </div>
         <div class="field">
           <label for="editPassword">New Password (optional)</label>
-          <input id="editPassword" type="password" placeholder="Leave blank to keep unchanged" maxlength="64" />
+          <div class="input-wrap">
+            <input id="editPassword" type="password" placeholder="Leave blank to keep unchanged" maxlength="64" />
+            <button class="toggle-pw" type="button" data-target="editPassword">Show</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="editConfirmPassword">Confirm New Password</label>
+          <div class="input-wrap">
+            <input id="editConfirmPassword" type="password" placeholder="Re-enter new password" maxlength="64" />
+            <button class="toggle-pw" type="button" data-target="editConfirmPassword">Show</button>
+          </div>
+          <div class="match-hint" id="editMatchHint"></div>
         </div>
 
         <div id="editAlert" class="alert" role="status"></div>
@@ -466,7 +684,24 @@
 
   <script>
     const regForm = document.getElementById("registerForm");
+    const regPassword = document.getElementById("regPassword");
+    const regConfirmPassword = document.getElementById("regConfirmPassword");
+    const regMatchHint = document.getElementById("regMatchHint");
     const regAlert = document.getElementById("regAlert");
+
+    const loginForm = document.getElementById("loginForm");
+    const loginAlert = document.getElementById("loginAlert");
+    const goForgotBtn = document.getElementById("goForgotBtn");
+
+    const forgotForm = document.getElementById("forgotForm");
+    const forgotAlert = document.getElementById("forgotAlert");
+    const resetForm = document.getElementById("resetForm");
+    const resetTokenInput = document.getElementById("resetToken");
+    const resetNewPassword = document.getElementById("resetNewPassword");
+    const resetConfirmPassword = document.getElementById("resetConfirmPassword");
+    const resetMatchHint = document.getElementById("resetMatchHint");
+    const resetAlert = document.getElementById("resetAlert");
+
     const usersBody = document.getElementById("usersBody");
     const userCount = document.getElementById("userCount");
     const refreshBtn = document.getElementById("refreshBtn");
@@ -482,8 +717,93 @@
     const editName = document.getElementById("editName");
     const editEmail = document.getElementById("editEmail");
     const editPassword = document.getElementById("editPassword");
+    const editConfirmPassword = document.getElementById("editConfirmPassword");
+    const editMatchHint = document.getElementById("editMatchHint");
     const editAlert = document.getElementById("editAlert");
     const cancelEditBtn = document.getElementById("cancelEditBtn");
+
+    // Tab switching
+    function switchTab(tabId) {
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.tab === tabId);
+      });
+      document.querySelectorAll(".tab-panel").forEach((panel) => {
+        panel.classList.toggle("active", panel.id === tabId);
+      });
+    }
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+
+    goForgotBtn.addEventListener("click", () => {
+      const emailVal = document.getElementById("loginEmail").value.trim();
+      if (emailVal) document.getElementById("forgotEmail").value = emailVal;
+      switchTab("resetTab");
+    });
+
+    // Show / hide password toggles
+    document.querySelectorAll(".toggle-pw").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const input = document.getElementById(btn.dataset.target);
+        const isHidden = input.type === "password";
+        input.type = isHidden ? "text" : "password";
+        btn.textContent = isHidden ? "Hide" : "Show";
+      });
+    });
+
+    // Live password strength checklist for registration
+    function updateStrengthChecklist() {
+      const val = regPassword.value;
+      const checks = {
+        len: val.length >= 8 && val.length <= 64,
+        upper: /[A-Z]/.test(val),
+        lower: /[a-z]/.test(val),
+        digit: /[0-9]/.test(val),
+        special: /[^A-Za-z0-9\s]/.test(val),
+        trim: val.length > 0 && val === val.trim(),
+      };
+      document.querySelectorAll("#regRules .rule-item").forEach((el) => {
+        el.classList.toggle("met", Boolean(checks[el.dataset.rule]));
+      });
+    }
+
+    function updateMatchIndicator(pwInput, confirmInput, hintEl) {
+      if (!confirmInput.value) {
+        hintEl.textContent = "";
+        hintEl.className = "match-hint";
+        return;
+      }
+      if (pwInput.value === confirmInput.value) {
+        hintEl.textContent = "Passwords match";
+        hintEl.className = "match-hint ok";
+      } else {
+        hintEl.textContent = "Passwords do not match";
+        hintEl.className = "match-hint err";
+      }
+    }
+
+    regPassword.addEventListener("input", () => {
+      updateStrengthChecklist();
+      updateMatchIndicator(regPassword, regConfirmPassword, regMatchHint);
+    });
+    regConfirmPassword.addEventListener("input", () => {
+      updateMatchIndicator(regPassword, regConfirmPassword, regMatchHint);
+    });
+
+    resetNewPassword.addEventListener("input", () => {
+      updateMatchIndicator(resetNewPassword, resetConfirmPassword, resetMatchHint);
+    });
+    resetConfirmPassword.addEventListener("input", () => {
+      updateMatchIndicator(resetNewPassword, resetConfirmPassword, resetMatchHint);
+    });
+
+    editPassword.addEventListener("input", () => {
+      updateMatchIndicator(editPassword, editConfirmPassword, editMatchHint);
+    });
+    editConfirmPassword.addEventListener("input", () => {
+      updateMatchIndicator(editPassword, editConfirmPassword, editMatchHint);
+    });
 
     function showResponse(method, path, status, data) {
       lastEndpoint.textContent = `${method} ${path}`;
@@ -492,9 +812,9 @@
       lastPayload.textContent = JSON.stringify(data, null, 2);
     }
 
-    function showAlert(el, isSuccess, title, details = []) {
+    function showAlert(el, kind, title, details = []) {
       el.textContent = "";
-      el.className = `alert show ${isSuccess ? "success" : "error"}`;
+      el.className = `alert show ${kind}`;
       const strong = document.createElement("strong");
       strong.textContent = title;
       el.appendChild(strong);
@@ -625,17 +945,96 @@
       const payload = {
         full_name: document.getElementById("regName").value,
         email: document.getElementById("regEmail").value,
-        password: document.getElementById("regPassword").value,
+        password: regPassword.value,
+        confirm_password: regConfirmPassword.value,
       };
 
       const { ok, data } = await apiRequest("POST", "/api/v1/register", payload);
       if (ok) {
-        showAlert(regAlert, true, `Registered ${data.full_name} (${data.email})`);
+        showAlert(regAlert, "success", `Registered ${data.full_name} (${data.email})`);
         regForm.reset();
+        updateStrengthChecklist();
+        regMatchHint.textContent = "";
         await loadUsers();
       } else {
         const err = data.error || {};
-        showAlert(regAlert, false, err.message || "Registration failed.", err.details || []);
+        showAlert(regAlert, "error", err.message || "Registration failed.", err.details || []);
+      }
+    });
+
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearAlert(loginAlert);
+
+      const payload = {
+        email: document.getElementById("loginEmail").value,
+        password: document.getElementById("loginPassword").value,
+      };
+
+      const { ok, data } = await apiRequest("POST", "/api/v1/login", payload);
+      if (ok) {
+        showAlert(loginAlert, "success", `Welcome back, ${data.user.full_name}!`);
+        document.getElementById("loginPassword").value = "";
+      } else {
+        const err = data.error || {};
+        showAlert(loginAlert, "error", err.message || "Sign in failed.", err.details || []);
+      }
+    });
+
+    forgotForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearAlert(forgotAlert);
+
+      const payload = { email: document.getElementById("forgotEmail").value };
+      const { ok, data } = await apiRequest("POST", "/api/v1/forgot-password", payload);
+      if (ok) {
+        showAlert(forgotAlert, "info", data.message);
+        if (data.demo_reset_token) {
+          const box = document.createElement("div");
+          box.className = "token-box";
+          const label = document.createElement("div");
+          label.textContent = `Demo token (expires in ${data.expires_in_minutes} min):`;
+          const code = document.createElement("div");
+          code.className = "mono";
+          code.style.margin = "4px 0 8px";
+          code.textContent = data.demo_reset_token;
+          const useBtn = document.createElement("button");
+          useBtn.type = "button";
+          useBtn.className = "btn btn-secondary btn-sm";
+          useBtn.textContent = "Fill token below";
+          useBtn.addEventListener("click", () => {
+            resetTokenInput.value = data.demo_reset_token;
+            resetNewPassword.focus();
+          });
+          box.appendChild(label);
+          box.appendChild(code);
+          box.appendChild(useBtn);
+          forgotAlert.appendChild(box);
+        }
+      } else {
+        const err = data.error || {};
+        showAlert(forgotAlert, "error", err.message || "Request failed.", err.details || []);
+      }
+    });
+
+    resetForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearAlert(resetAlert);
+
+      const payload = {
+        token: resetTokenInput.value,
+        new_password: resetNewPassword.value,
+        confirm_password: resetConfirmPassword.value,
+      };
+
+      const { ok, data } = await apiRequest("POST", "/api/v1/reset-password", payload);
+      if (ok) {
+        showAlert(resetAlert, "success", data.message);
+        resetForm.reset();
+        resetMatchHint.textContent = "";
+      } else {
+        const err = data.error || {};
+        showAlert(resetAlert, "error", err.message || "Password reset failed.", err.details || []);
       }
     });
 
@@ -645,6 +1044,8 @@
       editName.value = user.full_name;
       editEmail.value = user.email;
       editPassword.value = "";
+      editConfirmPassword.value = "";
+      editMatchHint.textContent = "";
       editModal.classList.add("open");
       editModal.setAttribute("aria-hidden", "false");
     }
@@ -667,8 +1068,9 @@
         full_name: editName.value,
         email: editEmail.value,
       };
-      if (editPassword.value !== "") {
+      if (editPassword.value !== "" || editConfirmPassword.value !== "") {
         payload.password = editPassword.value;
+        payload.confirm_password = editConfirmPassword.value;
       }
 
       const { ok, data } = await apiRequest("PATCH", `/api/v1/users/${editId.value}`, payload);
@@ -677,7 +1079,7 @@
         await loadUsers();
       } else {
         const err = data.error || {};
-        showAlert(editAlert, false, err.message || "Update failed.", err.details || []);
+        showAlert(editAlert, "error", err.message || "Update failed.", err.details || []);
       }
     });
 
@@ -696,4 +1098,3 @@
   </script>
 </body>
 </html>
-

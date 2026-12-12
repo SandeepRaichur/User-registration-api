@@ -14,6 +14,7 @@ from pydantic import (
     ConfigDict,
     EmailStr,
     Field,
+    ValidationInfo,
     field_validator,
     model_validator,
 )
@@ -87,6 +88,11 @@ class UserRegisterRequest(BaseModel):
         examples=["S3cure!Pass"],
     )
 
+    confirm_password: str | None = Field(
+        default=None,
+        description="Optional password confirmation; when provided, must match `password`.",
+    )
+
     @field_validator("email", mode="after")
     @classmethod
     def normalize_and_check_email_length(cls, value: EmailStr) -> str:
@@ -98,6 +104,24 @@ class UserRegisterRequest(BaseModel):
     def validate_password_strength(cls, value: str) -> str:
         """Enforce password policy on registration."""
         return _validate_password_strength(value)
+
+    @field_validator("confirm_password", mode="after")
+    @classmethod
+    def validate_confirm_password(cls, value: str | None, info: ValidationInfo) -> str | None:
+        """Ensure confirm_password matches password when supplied."""
+        if value is None:
+            return None
+        password = info.data.get("password")
+        if password is not None and value != password:
+            raise ValueError("Passwords do not match.")
+        return value
+
+    @model_validator(mode="after")
+    def reject_null_confirm_password(self) -> "UserRegisterRequest":
+        """Reject explicit null for confirm_password if the key is sent."""
+        if "confirm_password" in self.model_fields_set and self.confirm_password is None:
+            raise ValueError("confirm_password must not be null.")
+        return self
 
 
 class UserUpdateRequest(BaseModel):
@@ -135,6 +159,11 @@ class UserUpdateRequest(BaseModel):
         examples=["N3wS3cure!Pass"],
     )
 
+    confirm_password: str | None = Field(
+        default=None,
+        description="Optional confirmation when updating `password`.",
+    )
+
     @field_validator("email", mode="after")
     @classmethod
     def normalize_and_check_email_length(cls, value: EmailStr | None) -> str | None:
@@ -151,14 +180,27 @@ class UserUpdateRequest(BaseModel):
             return None
         return _validate_password_strength(value)
 
+    @field_validator("confirm_password", mode="after")
+    @classmethod
+    def validate_confirm_password(cls, value: str | None, info: ValidationInfo) -> str | None:
+        """Verify confirm_password matches password when provided."""
+        if value is None:
+            return None
+        password = info.data.get("password")
+        if password is not None and value != password:
+            raise ValueError("Passwords do not match.")
+        return value
+
     @model_validator(mode="after")
     def require_at_least_one_field(self) -> "UserUpdateRequest":
-        """Reject empty payloads or explicit null values for provided fields."""
+        """Reject empty payloads, explicit nulls, or confirm_password without password."""
         if not self.model_fields_set:
             raise ValueError("At least one field (full_name, email, or password) must be provided.")
         for field_name in self.model_fields_set:
             if getattr(self, field_name) is None:
                 raise ValueError(f"{field_name} must not be null.")
+        if self.confirm_password is not None and self.password is None:
+            raise ValueError("password must be provided when confirm_password is supplied.")
         return self
 
 
@@ -186,6 +228,101 @@ class DeleteUserResponse(BaseModel):
     message: str = Field(default="User deleted successfully.", description="Confirmation message.")
 
 
+class LoginRequest(BaseModel):
+    """Request payload schema for POST /api/v1/login."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    email: Annotated[EmailStr, BeforeValidator(_strip_if_str)] = Field(
+        ...,
+        max_length=254,
+        description="Registered email address (case-insensitive).",
+    )
+    password: str = Field(..., min_length=1, max_length=64, description="Account password.")
+
+    @field_validator("email", mode="after")
+    @classmethod
+    def normalize_email(cls, value: EmailStr) -> str:
+        """Normalize email to lowercase for lookup."""
+        return _normalize_email(value)
+
+
+class LoginResponse(BaseModel):
+    """Response schema for successful authentication."""
+
+    message: str = Field(default="Login successful.")
+    user: UserResponse
+
+
+class ForgotPasswordRequest(BaseModel):
+    """Request payload schema for POST /api/v1/forgot-password."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    email: Annotated[EmailStr, BeforeValidator(_strip_if_str)] = Field(
+        ...,
+        max_length=254,
+        description="Account email address to generate a reset token for.",
+    )
+
+    @field_validator("email", mode="after")
+    @classmethod
+    def normalize_email(cls, value: EmailStr) -> str:
+        """Normalize email to lowercase for lookup."""
+        return _normalize_email(value)
+
+
+class ForgotPasswordResponse(BaseModel):
+    """
+    Generic response for POST /api/v1/forgot-password.
+    Includes `demo_reset_token` only outside production so prototypes without
+    an SMTP server can demonstrate the complete reset flow.
+    """
+
+    message: str
+    expires_in_minutes: int = Field(default=15)
+    demo_reset_token: str | None = Field(
+        default=None,
+        description="Preview token shown only in non-production environments (no email server).",
+    )
+
+
+class ResetPasswordRequest(BaseModel):
+    """Request payload schema for POST /api/v1/reset-password."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    token: TrimmedStr = Field(..., min_length=10, description="Password reset token.")
+    new_password: str = Field(
+        ...,
+        min_length=8,
+        max_length=64,
+        description="New password meeting strength policy.",
+    )
+    confirm_password: str = Field(..., description="Must match `new_password`.")
+
+    @field_validator("new_password", mode="after")
+    @classmethod
+    def validate_new_password_strength(cls, value: str) -> str:
+        """Enforce password policy on reset."""
+        return _validate_password_strength(value)
+
+    @field_validator("confirm_password", mode="after")
+    @classmethod
+    def validate_confirm_password(cls, value: str, info: ValidationInfo) -> str:
+        """Verify confirm_password matches new_password."""
+        new_password = info.data.get("new_password")
+        if new_password is not None and value != new_password:
+            raise ValueError("Passwords do not match.")
+        return value
+
+
+class ResetPasswordResponse(BaseModel):
+    """Response schema for successful password reset."""
+
+    message: str = Field(default="Password has been reset successfully.")
+
+
 class HealthResponse(BaseModel):
     """Response schema for GET /health."""
 
@@ -206,7 +343,8 @@ class ErrorBody(BaseModel):
         ...,
         description=(
             "Machine-readable error code: "
-            "VALIDATION_ERROR | USER_NOT_FOUND | EMAIL_ALREADY_EXISTS | INTERNAL_ERROR"
+            "VALIDATION_ERROR | USER_NOT_FOUND | EMAIL_ALREADY_EXISTS | "
+            "INVALID_CREDENTIALS | INVALID_OR_EXPIRED_TOKEN | INTERNAL_ERROR"
         ),
     )
     message: str = Field(..., description="Human-readable summary of the error.")
