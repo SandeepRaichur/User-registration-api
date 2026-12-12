@@ -22,6 +22,13 @@ def _default_database_url() -> str:
     return "sqlite:///./users.db"
 
 
+def _normalize_database_url(url: str) -> str:
+    """Normalize `postgres://` (common in cloud providers) to `postgresql://` for SQLAlchemy 2.x."""
+    if url.startswith("postgres://"):
+        return "postgresql://" + url[len("postgres://"):]
+    return url
+
+
 @dataclass(frozen=True)
 class Settings:
     """Immutable container for application-wide configuration settings."""
@@ -30,7 +37,9 @@ class Settings:
     APP_ENV: str = os.getenv("APP_ENV") or "development"
 
     # SQLAlchemy database URL; defaults to local SQLite (or /tmp on Vercel)
-    DATABASE_URL: str = os.getenv("DATABASE_URL") or _default_database_url()
+    DATABASE_URL: str = _normalize_database_url(
+        os.getenv("DATABASE_URL") or _default_database_url()
+    )
 
     # Optional server-side secret pepper mixed into passwords before hashing.
     # Must be supplied via environment variables in production.

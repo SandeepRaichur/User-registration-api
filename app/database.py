@@ -20,7 +20,12 @@ def _build_engine(database_url: str):
     can share the connection across request handling threads.
     """
     connect_args = {"check_same_thread": False} if database_url.startswith("sqlite") else {}
-    return create_engine(database_url, connect_args=connect_args, future=True)
+    return create_engine(
+        database_url,
+        connect_args=connect_args,
+        pool_pre_ping=True,
+        future=True,
+    )
 
 
 # Primary database engine and session factory
