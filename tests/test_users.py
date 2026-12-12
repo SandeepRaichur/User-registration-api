@@ -256,9 +256,21 @@ def test_default_database_url_uses_tmp_on_vercel(monkeypatch) -> None:
 
 
 def test_normalize_database_url_converts_postgres_scheme() -> None:
-    """`_normalize_database_url()` converts `postgres://` to `postgresql://`."""
+    """`_normalize_database_url()` converts Postgres URLs to `postgresql+pg8000://`."""
     from app.config import _normalize_database_url
 
-    assert _normalize_database_url("postgres://user:pass@host/db") == "postgresql://user:pass@host/db"
-    assert _normalize_database_url("postgresql://user:pass@host/db") == "postgresql://user:pass@host/db"
+    assert (
+        _normalize_database_url("postgres://user:pass@host/db")
+        == "postgresql+pg8000://user:pass@host/db"
+    )
+    assert (
+        _normalize_database_url(
+            "postgresql://user:pass@host/db?sslmode=require&channel_binding=require"
+        )
+        == "postgresql+pg8000://user:pass@host/db"
+    )
+    assert (
+        _normalize_database_url("postgresql+pg8000://user:pass@host/db")
+        == "postgresql+pg8000://user:pass@host/db"
+    )
 

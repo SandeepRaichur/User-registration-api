@@ -8,7 +8,13 @@ leak state between test cases.
 """
 
 from collections.abc import Generator
+import os
 import pytest
+
+# Force tests to use an isolated in-memory SQLite engine during app startup,
+# even when a local `.env` points to a remote Neon Postgres database.
+os.environ["DATABASE_URL"] = "sqlite:///:memory:"
+
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
